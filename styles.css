@@ -509,8 +509,13 @@ mark { background: rgba(255, 181, 71, .14); color: var(--amber); font: 600 .680r
 @media (max-width: 900px) {
   .hero-visual { margin-block: 26px 10px; }
   .hero-visual svg { transform: none; }
-  .grain { inset: 0; width: 100%; height: 100%; animation: none; opacity: .06; }
-  .floater { opacity: .55; }
+  /* phones: drop the heavy full-screen layers so scrolling stays smooth */
+  .grain, .vignette { display: none; }
+  .bg-orb { animation: none; filter: blur(80px); }
+  .float-card, .sh-glass { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .float-card { background: linear-gradient(140deg, rgba(30, 52, 98, .92), rgba(12, 24, 48, .9)); }
+  .floater { opacity: .5; }
+  .bg-canvas { opacity: .7; }
 }
 @media (max-width: 600px) {
   .float-card { padding: 6px 11px 6px 6px; gap: 7px; border-radius: 12px; }
@@ -523,3 +528,7 @@ mark { background: rgba(255, 181, 71, .14); color: var(--amber); font: 600 .680r
   .grain { animation: none !important; }
   .cine .line { opacity: 1; filter: none; }
 }
+
+/* if the script fails to load, never leave content hidden */
+.no-js .reveal { opacity: 1; transform: none; }
+.no-js .timeline li { opacity: 1; transform: none; }

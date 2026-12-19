@@ -27,21 +27,31 @@
     const sibs = [...el.parentElement.children].filter((c) => c.classList.contains('reveal'));
     el.style.setProperty('--d', Math.min(sibs.indexOf(el) * 0.08, 0.5) + 's');
   });
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      e.target.classList.add('in');
-      io.unobserve(e.target);
+  // Position-based (not IntersectionObserver) so content can never stay hidden:
+  // anything at or above the bottom of the screen is shown, on every scroll,
+  // resize, anchor jump and page restore.
+  const pending = new Set($$('.reveal'));
+  let sweepQueued = false;
+  const sweep = () => {
+    sweepQueued = false;
+    const limit = innerHeight * 0.94;
+    pending.forEach((el) => {
+      if (el.getBoundingClientRect().top < limit) { el.classList.add('in'); pending.delete(el); }
     });
-  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-  $$('.reveal').forEach((el) => io.observe(el));
+  };
+  const queueSweep = () => { if (!sweepQueued) { sweepQueued = true; requestAnimationFrame(sweep); } };
+  ['scroll', 'resize', 'hashchange', 'load', 'pageshow', 'orientationchange'].forEach((ev) => addEventListener(ev, queueSweep, { passive: true }));
+  sweep();
+  setTimeout(sweep, 400);
+  setTimeout(sweep, 1500);
 
   /* ---- counters ---- */
-  const countIO = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      countIO.unobserve(e.target);
-      const el = e.target, end = +el.dataset.count, suffix = el.dataset.suffix || '';
+  const counters = new Set($$('[data-count]'));
+  const runCounters = () => {
+    counters.forEach((el) => {
+      if (el.getBoundingClientRect().top > innerHeight * 0.95) return;
+      counters.delete(el);
+      const end = +el.dataset.count, suffix = el.dataset.suffix || '';
       if (reduced) { el.textContent = end + suffix; return; }
       const t0 = performance.now(), dur = 1400;
       const tick = (t) => {
@@ -51,8 +61,9 @@
       };
       requestAnimationFrame(tick);
     });
-  }, { threshold: 0.6 });
-  $$('[data-count]').forEach((el) => countIO.observe(el));
+  };
+  ['scroll', 'resize', 'load', 'pageshow'].forEach((ev) => addEventListener(ev, runCounters, { passive: true }));
+  runCounters();
 
   /* ---- hero SVG: pause SMIL when reduced motion ---- */
   const flow = $('#flow');
