@@ -13,11 +13,14 @@
   addEventListener('scroll', onScrollNav, { passive: true });
   const setMenu = (open) => {
     links.classList.toggle('open', open);
+    nav.classList.toggle('menu-open', open);
     toggle.setAttribute('aria-expanded', open);
     toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   };
   toggle.addEventListener('click', () => setMenu(!links.classList.contains('open')));
   links.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('click', (e) => { if (!nav.contains(e.target)) setMenu(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
 
   /* ---- scroll reveal (staggered among siblings) ---- */
   $$('.reveal').forEach((el) => {
@@ -71,7 +74,11 @@
   const enginesEl = $('.engines');
   enginesEl.addEventListener('pointerenter', stopAuto);
   enginesEl.addEventListener('focusin', stopAuto);
-  if (!reduced) {
+  enginesEl.addEventListener('touchstart', stopAuto, { passive: true });
+  // Auto-rotate only on wide, mouse-driven screens: on phones the stacked panels
+  // differ in height, so switching them would make the page jump while scrolling.
+  const wideMouse = matchMedia('(min-width: 1081px) and (hover: hover)').matches;
+  if (!reduced && wideMouse) {
     new IntersectionObserver(([e], obs) => {
       if (!e.isIntersecting) return;
       obs.disconnect();
