@@ -18,6 +18,10 @@
 <div class="bg-grid" aria-hidden="true"></div>
 <div class="bg-orb orb-a" aria-hidden="true"></div>
 <div class="bg-orb orb-b" aria-hidden="true"></div>
+<canvas class="bg-canvas" id="stars" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="progress" id="progress" aria-hidden="true"></div>
 
 <!-- ============ NAV ============ -->
 <header class="nav" id="nav">
@@ -48,7 +52,7 @@
   <div class="wrap hero-grid">
     <div class="hero-copy">
       <p class="eyebrow reveal"><span class="pulse-dot"></span>AI-Powered Business Growth Partner · Hyderabad</p>
-      <h1 class="reveal">We don't just generate leads.<br><span class="grad">We build business growth systems.</span></h1>
+      <h1 class="cine"><span class="line">We don't just generate leads.</span> <span class="line grad">We build business growth systems.</span></h1>
       <p class="lede reveal">Digilandmark helps small and medium businesses attract customers, generate qualified enquiries, automate customer interactions and improve sales conversions — through digital marketing, AI automation and business growth solutions.</p>
       <div class="hero-cta reveal">
         <a href="#audit" class="btn">Get a Free Business Growth Audit</a>
@@ -59,6 +63,18 @@
 
     <!-- Lead-flow visual: sources → AI qualification → CRM / follow-up → won -->
     <div class="hero-visual reveal" aria-hidden="true">
+      <div class="float-card fc-1" style="--depth:26">
+        <i class="fc-ico wa"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></i>
+        <div><b>New enquiry</b><small>WhatsApp · just now</small></div>
+      </div>
+      <div class="float-card fc-2" style="--depth:-18">
+        <i class="fc-ico ai"><svg viewBox="0 0 24 24"><path d="M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z"/></svg></i>
+        <div><b>Qualified by AI</b><small>Budget &amp; timeline captured</small></div>
+      </div>
+      <div class="float-card fc-3" style="--depth:38">
+        <i class="fc-ico ok"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></i>
+        <div><b>Site visit booked</b><small>Assigned to sales owner</small></div>
+      </div>
       <svg id="flow" viewBox="0 0 640 470">
         <defs>
           <linearGradient id="pg" x1="0" x2="1"><stop stop-color="#3b8bff" stop-opacity=".15"/><stop offset="1" stop-color="#4fe3d0" stop-opacity=".7"/></linearGradient>

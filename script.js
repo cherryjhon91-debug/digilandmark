@@ -202,3 +202,159 @@
   });
   form.addEventListener('input', (e) => e.target.classList.remove('bad'));
 })();
+
+/* ============ Cinematic layer: floating designs ============ */
+(() => {
+  const $ = (q, el = document) => el.querySelector(q);
+  const $$ = (q, el = document) => [...el.querySelectorAll(q)];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const small = () => innerWidth < 900;
+
+  /* ---- floating shapes injected behind each section ---- */
+  // [type, css position, size px, parallax speed, blur px, extra class]
+  const plan = {
+    '#engines': [['sphere', { top: '7%', right: '3%' }, 110, .16, 0], ['ring', { bottom: '6%', left: '-3%' }, 170, -.1, 0], ['plus', { top: '34%', left: '4%' }, 26, .3, 0]],
+    '#lead-engine': [['pin', { top: '5%', right: '7%' }, 64, .22, 0], ['glass', { bottom: '26%', right: '-2%' }, 120, -.14, 1.500], ['plus', { top: '52%', left: '2%' }, 22, .28, 0]],
+    '#packages': [['ring', { top: '3%', right: '5%' }, 140, .14, 0], ['sphere', { bottom: '14%', left: '1%' }, 74, -.18, 2.500, 'teal']],
+    '#growth360': [['glass', { top: '8%', right: '4%' }, 96, .2, 0], ['plus', { bottom: '12%', left: '46%' }, 24, -.2, 0]],
+    '#industries': [['pin', { top: '7%', right: '9%' }, 56, .24, 0], ['sphere', { top: '46%', left: '-2%' }, 96, -.12, 3]],
+    '#approach': [['ring', { top: '4%', right: '-3%' }, 180, .12, 0], ['sphere', { bottom: '10%', left: '3%' }, 60, -.2, 0, 'teal']],
+    '#roadmap': [['glass', { top: '10%', right: '8%' }, 84, .2, 0], ['plus', { top: '20%', left: '5%' }, 26, -.25, 0]],
+    '#audit': [['sphere', { top: '8%', right: '6%' }, 90, .18, 1], ['pin', { bottom: '8%', left: '3%' }, 52, -.2, 2]],
+  };
+  const floaters = [];
+  Object.entries(plan).forEach(([sel, shapes]) => {
+    const section = $(sel);
+    if (!section) return;
+    shapes.forEach(([type, pos, size, speed, blur, extra], i) => {
+      if (small() && i > 0) return; // one shape per section on phones
+      const wrap = document.createElement('div');
+      wrap.className = 'floater';
+      wrap.setAttribute('aria-hidden', 'true');
+      Object.assign(wrap.style, pos);
+      const sh = document.createElement('i');
+      sh.className = 'sh sh-' + type + (extra ? ' ' + extra : '');
+      sh.style.setProperty('--s', Math.round(size * (small() ? .6 : 1)) + 'px');
+      sh.style.setProperty('--blur', blur + 'px');
+      sh.style.animationDelay = -(i * 2.3) + 's';
+      wrap.appendChild(sh);
+      section.appendChild(wrap);
+      floaters.push({ wrap, section, speed });
+    });
+  });
+
+  /* ---- scroll: progress bar + shape parallax ---- */
+  const progress = $('#progress');
+  let queued = false;
+  const onScroll = () => {
+    queued = false;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    progress.style.setProperty('--sp', max > 0 ? Math.min(scrollY / max, 1) : 0);
+    if (reduced) return;
+    floaters.forEach(({ wrap, section, speed }) => {
+      const r = section.getBoundingClientRect();
+      if (r.bottom < -200 || r.top > innerHeight + 200) return;
+      const y = Math.max(-140, Math.min(140, (r.top + r.height / 2 - innerHeight / 2) * speed));
+      wrap.style.translate = '0 ' + y.toFixed(1) + 'px';
+    });
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
+  onScroll();
+
+  /* ---- hero pointer parallax (smoothed) ---- */
+  const hero = $('.hero');
+  if (finePointer && !reduced && hero) {
+    let tx = 0, ty = 0, x = 0, y = 0, raf = null;
+    const step = () => {
+      x += (tx - x) * .08; y += (ty - y) * .08;
+      hero.style.setProperty('--px', x.toFixed(3));
+      hero.style.setProperty('--py', y.toFixed(3));
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > .002 ? requestAnimationFrame(step) : null;
+    };
+    addEventListener('pointermove', (e) => {
+      if (scrollY > innerHeight) return;
+      tx = (e.clientX / innerWidth - .5) * 2;
+      ty = (e.clientY / innerHeight - .5) * 2;
+      if (!raf) raf = requestAnimationFrame(step);
+    }, { passive: true });
+  }
+
+  /* ---- 3D tilt on package cards and the phone ---- */
+  if (finePointer && !reduced) {
+    $$('.pkg, .phone').forEach((el) => {
+      const max = el.classList.contains('phone') ? 7 : 5;
+      el.addEventListener('pointerenter', () => el.classList.add('tilting'));
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        const rx = ((e.clientY - r.top) / r.height - .5) * -2 * max;
+        const ry = ((e.clientX - r.left) / r.width - .5) * 2 * max;
+        el.style.transform = 'perspective(900px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-6px)';
+      });
+      el.addEventListener('pointerleave', () => {
+        el.style.transform = '';
+        setTimeout(() => el.classList.remove('tilting'), 200);
+      });
+    });
+  }
+
+  /* ---- constellation canvas: drifting nodes that link up like a lead network ---- */
+  const canvas = $('#stars');
+  if (canvas && canvas.getContext) {
+    const ctx = canvas.getContext('2d');
+    let w = 0, h = 0, pts = [], mouse = null, running = false;
+    const LINK = 130;
+    const init = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 1.5);
+      w = innerWidth; h = innerHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.min(small() ? 26 : 72, Math.round(w * h / 21000));
+      pts = Array.from({ length: n }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        vx: (Math.random() - .5) * .28, vy: (Math.random() - .5) * .28,
+        r: Math.random() * 1.6 + .6, warm: Math.random() < .08,
+      }));
+    };
+    const frame = () => {
+      ctx.clearRect(0, 0, w, h);
+      for (const p of pts) {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < -10) p.x = w + 10; else if (p.x > w + 10) p.x = -10;
+        if (p.y < -10) p.y = h + 10; else if (p.y > h + 10) p.y = -10;
+      }
+      ctx.lineWidth = 1;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i];
+        for (let j = i + 1; j < pts.length; j++) {
+          const b = pts[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+          if (d2 > LINK * LINK) continue;
+          ctx.strokeStyle = 'rgba(127,180,255,' + ((1 - Math.sqrt(d2) / LINK) * .16).toFixed(3) + ')';
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+        if (mouse) {
+          const dx = a.x - mouse.x, dy = a.y - mouse.y, d = Math.hypot(dx, dy);
+          if (d < 190) {
+            ctx.strokeStyle = 'rgba(79,227,208,' + ((1 - d / 190) * .4).toFixed(3) + ')';
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+          }
+        }
+        ctx.fillStyle = a.warm ? 'rgba(255,200,107,.85)' : 'rgba(150,195,255,.6)';
+        ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, 6.2832); ctx.fill();
+      }
+      if (running) requestAnimationFrame(frame);
+    };
+    const start = () => { if (!running && !reduced && !document.hidden) { running = true; requestAnimationFrame(frame); } };
+    let lastW = innerWidth;
+    addEventListener('resize', () => { if (innerWidth !== lastW || !small()) { lastW = innerWidth; init(); if (reduced) frame(); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) running = false; else start(); });
+    if (finePointer) {
+      addEventListener('pointermove', (e) => { mouse = { x: e.clientX, y: e.clientY }; }, { passive: true });
+      document.addEventListener('pointerleave', () => { mouse = null; });
+    }
+    init();
+    if (reduced) frame(); else start();
+  }
+})();
