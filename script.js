@@ -369,3 +369,67 @@
     if (reduced) frame(); else start();
   }
 })();
+
+/* ============ Compact phone layout ============ */
+(() => {
+  const $ = (q, el = document) => el.querySelector(q);
+  const $$ = (q, el = document) => [...el.querySelectorAll(q)];
+  const phone = matchMedia('(max-width: 700px)');
+
+  /* ---- tap-to-open rows (steps, modules, Growth 360 functions) ---- */
+  const groups = [
+    ['#timeline li', 'h4', true],   // [rows, heading inside row, only one open at a time]
+    ['.mod', 'b', true],
+    ['#fnList li', 'b', true],
+    ['.pkg', 'h3', true],
+  ];
+  groups.forEach(([rowSel, headSel, single]) => {
+    const rows = $$(rowSel);
+    rows.forEach((row) => {
+      const head = $(headSel, row);
+      if (!head) return;
+      row.classList.add('tap');
+      head.classList.add('tap-head');
+      const toggle = (e) => {
+        if (!phone.matches || (e && e.target.closest('a'))) return;
+        const open = !row.classList.contains('open');
+        if (single) rows.forEach((r) => { r.classList.remove('open'); const h = $(headSel, r); if (h) h.setAttribute('aria-expanded', 'false'); });
+        row.classList.toggle('open', open);
+        head.setAttribute('aria-expanded', open);
+      };
+      row.addEventListener('click', toggle);
+      head.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    });
+    const sync = () => rows.forEach((row) => {
+      const head = $(headSel, row);
+      if (!head) return;
+      if (phone.matches) {
+        head.setAttribute('role', 'button'); head.setAttribute('tabindex', '0');
+        head.setAttribute('aria-expanded', row.classList.contains('open'));
+      } else {
+        ['role', 'tabindex', 'aria-expanded'].forEach((a) => head.removeAttribute(a));
+      }
+    });
+    sync();
+    phone.addEventListener ? phone.addEventListener('change', sync) : phone.addListener(sync);
+  });
+  const firstStep = $('#timeline li');
+  if (firstStep) firstStep.classList.add('open');
+  const flagship = $('.pkg-hot');
+  if (flagship) flagship.classList.add('open');
+
+  /* ---- quick bar: appears after the hero, hides at the audit form and footer ---- */
+  const bar = $('#mbar'), audit = $('#audit');
+  if (bar && audit) {
+    let q = false;
+    const update = () => {
+      q = false;
+      const pastHero = scrollY > innerHeight * 0.7;
+      const atAudit = audit.getBoundingClientRect().top < innerHeight * 0.75;
+      bar.classList.toggle('show', pastHero && !atAudit);
+    };
+    addEventListener('scroll', () => { if (!q) { q = true; requestAnimationFrame(update); } }, { passive: true });
+    addEventListener('resize', update);
+    update();
+  }
+})();
